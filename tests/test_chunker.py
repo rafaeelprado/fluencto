@@ -32,3 +32,16 @@ def test_flush_devolve_resto_sem_pontuacao():
     assert c.feed("Deixa eu ver aqui") == []
     assert c.flush() == "Deixa eu ver aqui"
     assert c.flush() is None
+
+
+def test_primeira_frase_sai_sem_esperar_o_espaco():
+    c = SentenceChunker()
+    assert c.feed("Um instante.") == ["Um instante."]
+
+
+def test_primeira_frase_nao_corta_numero_nem_abreviacao():
+    c = SentenceChunker()
+    assert c.feed("Custa 1.") == []
+    assert c.feed("500 reais. Ok") == ["Custa 1.500 reais."]
+    c2 = SentenceChunker()
+    assert c2.feed("Fale com a Dra.") == []
