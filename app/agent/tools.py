@@ -9,7 +9,7 @@ import json
 import logging
 from typing import Any
 
-from app.db.database import FAQ, AgendaError, ClinicDB
+from app.db.database import FAQ, AgendaError, ClinicDB, _norm
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +31,7 @@ TOOLS: list[dict[str, Any]] = [
                 "servico": {"type": "string", "description": "Ex: Clínico Geral, Dermatologia, Nutrição, Fisioterapia"},
                 "data": {"type": "string", "description": "Data AAAA-MM-DD (opcional)"},
                 "periodo": {"type": "string", "enum": ["manha", "tarde", "noite"]},
+                "profissional": {"type": "string", "description": "Nome do profissional, só se o paciente pediu um"},
             },
             "required": ["servico"],
         },
@@ -113,7 +114,12 @@ class ToolExecutor:
             case "listar_servicos":
                 return db.listar_servicos()
             case "buscar_horarios_disponiveis":
-                return db.horarios_disponiveis(a["servico"], a.get("data"), a.get("periodo"))
+                prof = a.get("profissional")
+                res = db.horarios_disponiveis(a["servico"], a.get("data"), a.get("periodo"), limite=60 if prof else 6)
+                if prof:
+                    alvo = [w for w in _norm(prof).replace(".", " ").split() if w not in ("dr", "dra", "doutor", "doutora") and len(w) > 2]
+                    res["horarios"] = [h for h in res["horarios"] if all(w in _norm(h["profissional"]) for w in alvo)][:6]
+                return res
             case "agendar_consulta":
                 return db.agendar(a["nome_paciente"], a["telefone"], a["servico"], a["data_hora"], a.get("profissional_id"))
             case "buscar_agendamentos":
