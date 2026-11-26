@@ -44,6 +44,14 @@ class SentenceChunker:
             if m.group().startswith(".") and before[-1:].isdigit() and self.buf[m.end():m.end() + 1].isdigit():
                 continue  # "1.500"
             return self._cut(m.end())
+        # Primeira frase: se o texto parou numa pontuação final (ex.: "Um instante." antes de uma tool call),
+        # solta já, sem esperar o espaço seguinte — ele só chegaria depois da ferramenta rodar.
+        if self.first:
+            fim = self.buf.rstrip()
+            if len(fim) >= 3 and fim[-1] in ".!?…":
+                ultima = fim[:-1].rsplit(" ", 1)[-1].lower().strip("(\"'")
+                if ultima not in _ABREVIACOES and not (fim[-1] == "." and fim[-2:-1].isdigit()):
+                    return self._cut(len(self.buf))
         limit = self.first_soft_min if self.first else self.soft_min
         if len(self.buf) >= limit:
             soft = [m for m in _SOFT.finditer(self.buf) if m.end() >= limit * 0.6]
