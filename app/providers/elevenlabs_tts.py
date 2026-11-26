@@ -26,6 +26,7 @@ class ElevenLabsTTS:
                 "output_format": f"pcm_{sample_rate}",
                 "language_code": "pt",
                 "inactivity_timeout": 30,
+                "auto_mode": "true",
             })
         )
         self.ws: ClientConnection | None = None
